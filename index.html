@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0B1B3A" />
   <meta name="description" content="ParkEase — Smart Parking Management & Online Slot Booking System (Full working demo)" />
-  <title>ParkEase — Smart Parking & Slot Booking</title>
+  <title>SMH ParkEase — Smart Parking & Slot Booking</title>
 
   <!-- Tailwind CSS (utility support; ParkEase also ships complete standalone CSS below so UI works offline) -->
   <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
@@ -461,6 +461,10 @@
     .stall-btn .sn { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 0 3px; }
     .lot-top-art .badge-blue { background: #fff !important; }
   </style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1463ff">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </head>
 <body>
   <!-- Welcome / Login / Registration -->
@@ -584,7 +588,7 @@
     return `<svg class="${extra}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${realBody}</svg>`;
   }
   function brandHTML(sub = '') {
-    return `<div class="brand"><div class="brand-mark">P</div><div><div class="brand-name">Park<span>Ease</span></div>${sub ? `<div class="xs muted bold" style="margin-top:-3px">${sub}</div>` : ''}</div></div>`;
+    return `<div class="brand"><div class="brand-mark">P</div><div><div class="brand-name">SMH Park<span>Ease</span></div>${sub ? `<div class="xs muted bold" style="margin-top:-3px">${sub}</div>` : ''}</div></div>`;
   }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2426,7 +2430,7 @@
         <button class="btn btn-white btn-icon sb-toggle-btn" data-action="open-sidebar" aria-label="Open navigation menu" style="display:none">${ico('menu', 19)}</button>
         <div class="ellipsis">
           <div class="bold md-t ellipsis" style="line-height:1.2">${meta.title}</div>
-          <div class="xs muted ellipsis hide-m">ParkEase · Smart Parking & Online Slot Booking</div>
+          <div class="xs muted ellipsis hide-m">SMH ParkEase · Smart Parking & Online Slot Booking</div>
         </div>
       </div>
       <div class="acenter gap-2 wrap" style="justify-content:flex-end">
@@ -2523,7 +2527,7 @@
           <div class="col" style="justify-content:center;gap:20px">
             <div><span class="badge badge-navy">LAHORE DEMO NETWORK · GPS + GOOGLE MAPS READY</span></div>
             <h1 class="hero-title">Find a bay.<br>Book it.<br><span style="color:var(--blue)">Roll straight in.</span></h1>
-            <p class="md-t muted" style="max-width:540px;font-size:16.5px">ParkEase turns nearby parking into a live map of bookable bays. Pick your exact stall, pay cash or simulated wallet, navigate to the entrance, and find your reserved bay in blue.</p>
+            <p class="md-t muted" style="max-width:540px;font-size:16.5px">ParkEase turns nearby parking into a live map of bookable bays. Pick your exact stall, pay online (simulated), navigate to the entrance, and find your reserved bay in blue.</p>
             <div class="flex gap-3 wrap mt-1">
               <button class="btn btn-primary btn-lg" data-action="quick-demo" data-role="user">${ico('car', 20)} Enter Driver Demo ${ico('arrowRight', 18)}</button>
               <button class="btn btn-white btn-lg" data-action="auth-mode" data-mode="login">${ico('user', 18)} Log in / Sign up</button>
@@ -6106,12 +6110,16 @@ export const createBooking = functions.https.onCall(async (data, context) => {
     if (l && (myRole() === 'admin' || l.ownerId === state.userId)) { l.smartPricing = !l.smartPricing; Store.save(); renderView(true); }
   });
 
+  const renderRemember = renderView;
+  renderView = function (preserve) { renderRemember(preserve); try { sessionStorage.setItem('parkease_route', state.route); } catch (_) {} };
+
   function bootApp() {
     Store.load();
     const restored = AuthService.restoreSession();
     if (restored) {
       const u = currentUser();
-      state.route = 'dashboard';
+      let last = null; try { last = sessionStorage.getItem('parkease_route'); } catch (_) {}
+      state.route = ['dashboard', 'lots', 'map', 'bookings', 'history', 'favorites', 'profile', 'scanner', 'setup', 'owner', 'admin'].includes(last) ? last : 'dashboard';
       renderShell();
     } else {
       renderAuthScreen();
@@ -6155,7 +6163,7 @@ export const createBooking = functions.https.onCall(async (data, context) => {
   }
   async function draw() {
     box.textContent = '';
-    btn('Close', () => { box.hidden = true; }, box);
+    btn('Close', () => { try { sessionStorage.removeItem('parkease_cloud'); } catch (_) {} box.hidden = true; }, box);
     el('h2', 'ParkEase Cloud', box);
     if (!await connect()) { el('p', 'Not connected. Run supabase_setup.sql, then paste your Project URL and publishable key into SUPABASE_URL and SUPABASE_KEY at the end of this file.', box); return; }
     const user = ok(await sb.auth.getSession()).session?.user;
@@ -6192,9 +6200,18 @@ export const createBooking = functions.https.onCall(async (data, context) => {
   }
   box = el('div', null, document.body, { hidden: true });
   box.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:auto;background:var(--bg);padding:16px';
-  const open = el('button', 'Cloud', document.body, { type: 'button', className: 'btn btn-primary btn-sm', onclick: () => { box.hidden = false; draw().catch(e => alert(e.message)); } });
+  const open = el('button', 'Cloud', document.body, { type: 'button', className: 'btn btn-primary btn-sm', onclick: () => { try { sessionStorage.setItem('parkease_cloud', '1'); } catch (_) {} box.hidden = false; draw().catch(e => alert(e.message)); } });
   open.style.cssText = 'position:fixed;left:10px;bottom:130px;z-index:60';
+  try { if (sessionStorage.getItem('parkease_cloud')) open.click(); } catch (_) {}
 })();
+</script>
+<script>
+/* Developer credit */
+new MutationObserver(() => {
+  const host = document.getElementById('view-root') || document.querySelector('.landing, main') || document.body;
+  if (!document.getElementById('smh-credit')) host.insertAdjacentHTML('beforeend', '<p id="smh-credit" class="xs muted" style="text-align:center;padding:16px 0 90px">SMH ParkEase · Developed by SMH</p>');
+}).observe(document.body, { childList: true, subtree: true });
+document.body.appendChild(document.createComment('credit'));
 </script>
 </body>
 </html>
