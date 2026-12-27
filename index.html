@@ -6233,20 +6233,59 @@ document.body.appendChild(document.createComment('credit'));
 #smh-tools { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 12px; }
 #smh-tools > button { position: static !important; }
 </style>
+<style>
+#topbar { flex-wrap: nowrap !important; gap: 8px; }
+#topbar > * { min-width: 0; }
+#topbar button, #topbar .avatar { flex-shrink: 0; }
+@media (max-width: 600px) {
+  #topbar button:not(.btn-icon):not(.avatar) { flex-shrink: 1; min-width: 0; max-width: 40vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #topbar button:not(.btn-icon) span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+}
+@media (max-width: 420px) { #topbar .bold.md-t { display: none; } }
+#smh-tools { padding: 0; }
+#sidebar #smh-tools { justify-content: flex-start; padding: 12px; }
+</style>
 <script>
-/* Cloud and language buttons sit in their own row instead of floating over the text */
+/* Cloud and language buttons: in the menu when logged in, beside Log in on the first page */
 (() => {
   const tools = [...document.body.querySelectorAll(':scope > button')].filter(b => b.textContent === 'Cloud' || b.dataset.more === 'lang');
   const bar = document.createElement('div'); bar.id = 'smh-tools'; tools.forEach(b => bar.appendChild(b));
+  const shown = e => e && e.getClientRects().length;
   const place = () => {
-    const view = document.getElementById('view-root');
-    const h = document.querySelector('h1.hero-title');
-    const host = (view && view.getClientRects().length && view) || (h && h.parentElement) || document.body;
-    if (bar.parentElement !== host) host.prepend(bar);
+    const login = document.querySelector('header [data-action="auth-mode"][data-mode="login"]');
+    const host = shown(login) ? login.parentElement : (document.getElementById('sidebar') || document.body);
+    if (bar.parentElement !== host) host.appendChild(bar);
   };
   new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
   place();
 })();
 </script>
+<style>
+/* phones: keep equal space on both sides and centre the first page */
+@media (max-width: 600px) {
+  .welcome-hero-grid { grid-template-columns: minmax(0, 1fr) !important; padding-inline: 18px !important; }
+  .welcome-hero-grid > .col:first-child { text-align: center; align-items: center; }
+  .welcome-hero-grid > .col:first-child .flex { justify-content: center; }
+  #smh-logo { margin-inline: auto !important; }
+  header:has([data-action="auth-mode"]) { justify-content: center !important; text-align: center; }
+  header:has([data-action="auth-mode"]) > * { justify-content: center; }
+  #smh-tools { justify-content: center; }
+  .app-main { margin-inline: 0 !important; width: 100%; }
+  #view-root { padding-inline: 14px !important; margin-inline: auto !important; width: 100%; box-sizing: border-box; }
+}
+</style>
+<style>
+/* Urdu mode: keep full stops at the correct end of sentences still in English */
+html[dir="rtl"] :is(h1, h2, h3, p, .muted) { unicode-bidi: plaintext; text-align: right; }
+@media (max-width: 600px) { html[dir="rtl"] .welcome-hero-grid > .col:first-child :is(h1, p) { text-align: center; } }
+</style>
+<style>
+/* phones: nothing may push a page wider than the screen */
+@media (max-width: 600px) {
+  #view-root div, #view-root .btn, #view-root input, #view-root select { min-width: 0; max-width: 100%; }
+  #view-root .btn { white-space: normal; }
+  #view-root p, #view-root h1, #view-root h2, #view-root h3 { overflow-wrap: anywhere; }
+}
+</style>
 </body>
 </html>
