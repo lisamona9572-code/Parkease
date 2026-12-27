@@ -6225,5 +6225,28 @@ document.body.appendChild(document.createComment('credit'));
   add();
 })();
 </script>
+<style>
+/* narrow phones: let grid columns shrink and long labels wrap */
+.col, #view-root, #view-root > * { min-width: 0; }
+*:has(> .col) > .col, *:has(> .hero-title) { min-width: 0; max-width: 100%; }
+.badge { white-space: normal; max-width: 100%; }
+#smh-tools { display: flex; gap: 8px; justify-content: flex-end; padding: 8px 12px; }
+#smh-tools > button { position: static !important; }
+</style>
+<script>
+/* Cloud and language buttons sit in their own row instead of floating over the text */
+(() => {
+  const tools = [...document.body.querySelectorAll(':scope > button')].filter(b => b.textContent === 'Cloud' || b.dataset.more === 'lang');
+  const bar = document.createElement('div'); bar.id = 'smh-tools'; tools.forEach(b => bar.appendChild(b));
+  const place = () => {
+    const view = document.getElementById('view-root');
+    const h = document.querySelector('h1.hero-title');
+    const host = (view && view.getClientRects().length && view) || (h && h.parentElement) || document.body;
+    if (bar.parentElement !== host) host.prepend(bar);
+  };
+  new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
+  place();
+})();
+</script>
 </body>
 </html>
